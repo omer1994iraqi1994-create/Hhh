@@ -1,0 +1,6 @@
+{
+  "name": "Asiacell Signal 5G",
+  "description": "Asiacell Ultra Signal Booster 4G/5G - تحليل حقيقي لإشارة شبكة آسياسيل العراقية، فحص الأبراج، اختبار سرعة الإنترنت، ومستشار أفضل مكان للاستقبال.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
