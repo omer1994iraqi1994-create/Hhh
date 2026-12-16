@@ -1,41 +1,67 @@
-name: Android CI - Asiacell Signal 5G
 
-on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
-  workflow_dispatch:
+package com.example
 
-jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.local.AppDatabase
+import com.example.data.local.SignalReadingEntity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ExampleRobolectricTest {
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+    @Test
+    fun `room database persists and queries signal readings`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        val db = Room.inMemoryDatabaseBuilder(
+            context,
+            AppDatabase::class.java
+        )
+            .allowMainThreadQueries()
+            .build()
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+        try {
+            val dao = db.signalReadingDao()
 
-      - name: Run Unit & Robolectric Tests
-        run: ./gradlew :app:testDebugUnitTest
+            dao.insert(
+                SignalReadingEntity(
+                    timestamp = 1_700_000_000_000L,
+                    operatorName = "Asiacell",
+                    isAsiacell = true,
+                    networkGeneration = "GEN_4G",
+                    networkTypeLabel = "4G LTE",
+                    dbm = -88,
+                    rsrp = -88,
+                    rsrq = -9,
+                    sinr = 16,
+                    rssi = -65,
+                    cellId = 123456L,
+                    pci = 120,
+                    tac = 4001,
+                    earfcn = 1500,
+                    qualityCode = "GOOD",
+                    internetConnected = true
+                )
+            )
 
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug
+            val readings = dao.observeLatestReadings(10).first()
 
-      - name: Upload Debug APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: asiacell-ultra-signal-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+            assertEquals(1, readings.size)
+            assertEquals(-88, readings.first().dbm)
+            assertTrue(readings.first().isAsiacell)
+
+        } finally {
+            db.close()
+        }
+    }
+}
